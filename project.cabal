@@ -1,0 +1,159 @@
+cabal-version: 2.2
+
+-- This file has been generated from package.yaml by hpack version 0.38.1.
+--
+-- see: https://github.com/sol/hpack
+
+name:           project
+version:        0.1.0.0
+description:    Twitter-like social network backend in Haskell
+homepage:       https://github.com/Hackerman-ru/project#readme
+bug-reports:    https://github.com/Hackerman-ru/project/issues
+author:         Sanan Kornyakov
+maintainer:     halk228.h@gmail.com
+copyright:      2026 Sanan Kornyakov
+license:        BSD-3-Clause
+build-type:     Simple
+
+source-repository head
+  type: git
+  location: https://github.com/Hackerman-ru/project
+
+library
+  exposed-modules:
+      Api
+      Api.Admin
+      Api.Auth
+      Api.Tweet
+      Api.Types
+      App
+      Auth.Jwt
+      Auth.Types
+      Config
+      Db.Init
+      Db.Schema
+      Db.Tweet
+      Db.User
+      Swagger
+      Twitter
+      Types
+  other-modules:
+      Paths_project
+  autogen-modules:
+      Paths_project
+  hs-source-dirs:
+      src
+  default-extensions:
+      DerivingStrategies
+      DeriveGeneric
+      DeriveAnyClass
+      GeneralizedNewtypeDeriving
+      OverloadedStrings
+      RecordWildCards
+      ScopedTypeVariables
+      TypeOperators
+      DataKinds
+      KindSignatures
+      TypeFamilies
+      FlexibleContexts
+      FlexibleInstances
+      MultiParamTypeClasses
+      RankNTypes
+      StandaloneDeriving
+      DuplicateRecordFields
+      BlockArguments
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
+  build-depends:
+      aeson
+    , base
+    , bcrypt
+    , bytestring
+    , containers
+    , cryptonite
+    , hashable
+    , hasql
+    , hasql-transaction
+    , http-types
+    , insert-ordered-containers
+    , jose
+    , lens
+    , memory
+    , mtl
+    , postgresql-simple
+    , rel8
+    , servant
+    , servant-server
+    , servant-swagger
+    , servant-swagger-ui
+    , swagger2
+    , text
+    , time
+    , transformers
+    , unordered-containers
+    , uuid
+    , wai
+    , wai-extra
+    , warp
+  default-language: Haskell2010
+
+executable project-exe
+  main-is: Main.hs
+  other-modules:
+      Paths_project
+  autogen-modules:
+      Paths_project
+  hs-source-dirs:
+      app
+  default-extensions:
+      DerivingStrategies
+      DeriveGeneric
+      DeriveAnyClass
+      GeneralizedNewtypeDeriving
+      OverloadedStrings
+      RecordWildCards
+      ScopedTypeVariables
+      TypeOperators
+      DataKinds
+      KindSignatures
+      TypeFamilies
+      FlexibleContexts
+      FlexibleInstances
+      MultiParamTypeClasses
+      RankNTypes
+      StandaloneDeriving
+      DuplicateRecordFields
+      BlockArguments
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
+  build-depends:
+      aeson
+    , base
+    , bcrypt
+    , bytestring
+    , containers
+    , cryptonite
+    , hashable
+    , hasql
+    , hasql-transaction
+    , http-types
+    , insert-ordered-containers
+    , jose
+    , lens
+    , memory
+    , mtl
+    , postgresql-simple
+    , project
+    , rel8
+    , servant
+    , servant-server
+    , servant-swagger
+    , servant-swagger-ui
+    , swagger2
+    , text
+    , time
+    , transformers
+    , unordered-containers
+    , uuid
+    , wai
+    , wai-extra
+    , warp
+  default-language: Haskell2010

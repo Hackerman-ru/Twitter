@@ -1,0 +1,85 @@
+name:                project
+version:             0.1.0.0
+github:              "Hackerman-ru/project"
+license:             BSD-3-Clause
+author:              "Sanan Kornyakov"
+maintainer:          "halk228.h@gmail.com"
+copyright:           "2026 Sanan Kornyakov"
+
+description:         Twitter-like social network backend in Haskell
+
+default-extensions:
+  - DerivingStrategies
+  - DeriveGeneric
+  - DeriveAnyClass
+  - GeneralizedNewtypeDeriving
+  - OverloadedStrings
+  - RecordWildCards
+  - ScopedTypeVariables
+  - TypeOperators
+  - DataKinds
+  - KindSignatures
+  - TypeFamilies
+  - FlexibleContexts
+  - FlexibleInstances
+  - MultiParamTypeClasses
+  - RankNTypes
+  - StandaloneDeriving
+  - DuplicateRecordFields
+  - BlockArguments
+
+dependencies:
+  - base
+  - servant-server
+  - servant
+  - servant-swagger
+  - servant-swagger-ui
+  - swagger2
+  - warp
+  - wai
+  - wai-extra
+  - aeson
+  - postgresql-simple
+  - rel8
+  - hasql
+  - hasql-transaction
+  - bcrypt
+  - jose
+  - text
+  - bytestring
+  - time
+  - mtl
+  - http-types
+  - containers
+  - unordered-containers
+  - hashable
+  - lens
+  - cryptonite
+  - memory
+  - uuid
+  - transformers
+  - insert-ordered-containers
+
+ghc-options:
+  - -Wall
+  - -Wcompat
+  - -Widentities
+  - -Wincomplete-record-updates
+  - -Wincomplete-uni-patterns
+  - -Wmissing-home-modules
+  - -Wpartial-fields
+  - -Wredundant-constraints
+
+library:
+  source-dirs: src
+
+executables:
+  project-exe:
+    main:                Main.hs
+    source-dirs:         app
+    ghc-options:
+      - -threaded
+      - -rtsopts
+      - -with-rtsopts=-N
+    dependencies:
+      - project
