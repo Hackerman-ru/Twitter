@@ -2,7 +2,6 @@ module Db.User
   ( createUser,
     findUserByUsername,
     findUserById,
-    setUserBanned,
     DbError (..),
     dbErrorToText,
     isUniqueViolation,
@@ -13,18 +12,22 @@ import qualified Data.Text as Text
 import Db.Schema (User, UserExpr, UserId, UserT (..), userSchema)
 import qualified Hasql.Connection as Connection
 import qualified Hasql.Session as Session
-import Rel8 (Insert (Insert), OnConflict (Abort), Query, Returning (Returning), Update (Update), each, insert, lit, run, select, unsafeDefault, update, values, where_, (==.))
+import Rel8 (Insert (Insert), OnConflict (Abort), Query, Returning (Returning), each, insert, lit, run, select, unsafeDefault, values, where_, (==.))
 
 data DbError
   = UserAlreadyExists Text.Text
   | UserNotFound
+  | TweetNotFound
+  | NotAuthorized
   | DatabaseError Text.Text
   | UnexpectedResult Text.Text
   deriving (Show, Eq)
 
 dbErrorToText :: DbError -> Text.Text
-dbErrorToText (UserAlreadyExists username) = "User '" <> username <> "' already exists"
+dbErrorToText (UserAlreadyExists uname) = "User '" <> uname <> "' already exists"
 dbErrorToText UserNotFound = "User not found"
+dbErrorToText TweetNotFound = "Tweet not found"
+dbErrorToText NotAuthorized = "Not authorized"
 dbErrorToText (DatabaseError msg) = "Database error: " <> msg
 dbErrorToText (UnexpectedResult msg) = "Unexpected result: " <> msg
 
@@ -35,32 +38,31 @@ isUniqueViolation errMsg =
     || Text.isInfixOf "already exists" (Text.toLower errMsg)
 
 createUser :: Connection.Connection -> Text.Text -> Text.Text -> Maybe Text.Text -> IO (Either DbError User)
-createUser conn username passwordHash bio = do
+createUser conn uname hash bio = do
   result <-
     Session.run
-      (Session.statement () (run $ insert $ insertUser username passwordHash bio))
+      (Session.statement () (run $ insert $ insertUser uname hash bio))
       conn
   case result of
     Left err ->
       let errMsg = Text.pack (show err)
        in if isUniqueViolation errMsg
-            then pure $ Left $ UserAlreadyExists username
+            then pure $ Left $ UserAlreadyExists uname
             else pure $ Left $ DatabaseError $ "Failed to create user: " <> errMsg
     Right [user] -> pure $ Right user
     Right [] -> pure $ Left $ UnexpectedResult "User creation returned no results"
     Right _ -> pure $ Left $ UnexpectedResult "User creation returned unexpected multiple results"
 
 insertUser :: Text.Text -> Text.Text -> Maybe Text.Text -> Insert (Query UserExpr)
-insertUser username passwordHash bio =
+insertUser uname hash bio =
   Insert
     userSchema
     ( values
         [ UserT
             unsafeDefault
-            (lit username)
-            (lit passwordHash)
+            (lit uname)
+            (lit hash)
             (lit bio)
-            (lit False)
             (lit False)
             unsafeDefault
             unsafeDefault
@@ -70,8 +72,8 @@ insertUser username passwordHash bio =
     (Returning id)
 
 findUserByUsername :: Connection.Connection -> Text.Text -> IO (Either DbError User)
-findUserByUsername conn username = do
-  result <- Session.run (Session.statement () (run $ select $ findByUsername username)) conn
+findUserByUsername conn uname = do
+  result <- Session.run (Session.statement () (run $ select $ findByUsername uname)) conn
   case result of
     Right [user] -> pure $ Right user
     Right [] -> pure $ Left UserNotFound
@@ -85,8 +87,8 @@ findByUsername uname = do
   pure user
 
 findUserById :: Connection.Connection -> UserId -> IO (Either DbError User)
-findUserById conn userId = do
-  result <- Session.run (Session.statement () (run $ select $ findByUserId userId)) conn
+findUserById conn uid = do
+  result <- Session.run (Session.statement () (run $ select $ findByUserId uid)) conn
   case result of
     Right [user] -> pure $ Right user
     Right [] -> pure $ Left UserNotFound
@@ -98,27 +100,3 @@ findByUserId uid = do
   user <- each userSchema
   where_ $ userId user ==. lit uid
   pure user
-
-setUserBanned :: Connection.Connection -> UserId -> Bool -> IO (Either DbError ())
-setUserBanned conn uid banned = do
-  result <-
-    Session.run
-      (Session.statement () (run $ update $ setBanned uid banned))
-      conn
-  let action = if banned then "ban" else "unban"
-  case result of
-    Left err -> pure $ Left $ DatabaseError $ "Failed to " <> action <> " user: " <> Text.pack (show err)
-    Right [] -> pure $ Left UserNotFound
-    Right [_] -> do
-      putStrLn $ Text.unpack action ++ " user successfully"
-      pure $ Right ()
-    Right _ -> pure $ Left $ UnexpectedResult "setUserBanned returned multiple results"
-
-setBanned :: UserId -> Bool -> Update (Query UserExpr)
-setBanned uid banned =
-  Update
-    userSchema
-    (pure ())
-    (\_ row -> row {isBanned = lit banned})
-    (\_ row -> userId row ==. lit uid)
-    (Returning id)

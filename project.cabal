@@ -23,13 +23,17 @@ library
   exposed-modules:
       Api
       Api.Auth
+      Api.Ban
+      Api.Tweet
       Api.Types
       App
       Auth.Jwt
       Auth.Types
       Config
+      Db.Ban
       Db.Init
       Db.Schema
+      Db.Tweet
       Db.User
       Swagger
       Types

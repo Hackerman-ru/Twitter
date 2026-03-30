@@ -37,16 +37,16 @@ initDb conn = do
 initDbSession :: Session.Session ()
 initDbSession = do
   _ <- Session.statement () createUsersTableStmt
-  _ <- Session.statement () createTwitterTableStmt
+  _ <- Session.statement () createTweetsTableStmt
+  _ <- Session.statement () createBannedUsersTableStmt
+  _ <- Session.statement () createBannedTagsTableStmt
   return ()
 
+mkStmt :: ByteString.ByteString -> Statement.Statement () ()
+mkStmt sql = Statement.Statement sql Encoders.noParams Decoders.noResult False
+
 createUsersTableStmt :: Statement.Statement () ()
-createUsersTableStmt =
-  Statement.Statement
-    createUsersTableSQL
-    Encoders.noParams
-    Decoders.noResult
-    False
+createUsersTableStmt = mkStmt createUsersTableSQL
 
 createUsersTableSQL :: ByteString.ByteString
 createUsersTableSQL =
@@ -56,27 +56,46 @@ createUsersTableSQL =
   \   password_hash TEXT NOT NULL,                              \
   \   bio           TEXT,                                       \
   \   is_admin      BOOLEAN NOT NULL DEFAULT FALSE,             \
-  \   is_banned     BOOLEAN NOT NULL DEFAULT FALSE,             \
   \   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),         \
   \   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()          \
   \ )                                                           "
 
-createTwitterTableStmt :: Statement.Statement () ()
-createTwitterTableStmt =
-  Statement.Statement
-    createTweetsTableSQL
-    Encoders.noParams
-    Decoders.noResult
-    False
+createTweetsTableStmt :: Statement.Statement () ()
+createTweetsTableStmt = mkStmt createTweetsTableSQL
 
 createTweetsTableSQL :: ByteString.ByteString
 createTweetsTableSQL =
-  " CREATE TABLE IF NOT EXISTS tweets (                            \
-  \   id         SERIAL PRIMARY KEY,                               \
-  \   author_id  BIGINT  NOT NULL REFERENCES users(id),            \
-  \   body       TEXT    NOT NULL,                                 \
-  \   reply_to   BIGINT  REFERENCES tweets(id) ON DELETE SET NULL, \
-  \   is_private BOOLEAN NOT NULL DEFAULT FALSE,                   \
-  \   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),               \
-  \   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()                \
-  \ )                                                              "
+  " CREATE TABLE IF NOT EXISTS tweets (                              \
+  \   id             SERIAL PRIMARY KEY,                             \
+  \   author_id      INTEGER NOT NULL REFERENCES users(id),          \
+  \   body           TEXT NOT NULL,                                  \
+  \   tags           TEXT[] NOT NULL DEFAULT '{}',                   \
+  \   mentions       INTEGER[] NOT NULL DEFAULT '{}',                \
+  \   thread_head_id INTEGER REFERENCES tweets(id) ON DELETE SET NULL, \
+  \   reply_to       INTEGER REFERENCES tweets(id) ON DELETE SET NULL, \
+  \   is_private     BOOLEAN NOT NULL DEFAULT FALSE,                 \
+  \   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),             \
+  \   updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()              \
+  \ )                                                                "
+
+createBannedUsersTableStmt :: Statement.Statement () ()
+createBannedUsersTableStmt = mkStmt createBannedUsersTableSQL
+
+createBannedUsersTableSQL :: ByteString.ByteString
+createBannedUsersTableSQL =
+  " CREATE TABLE IF NOT EXISTS banned_users (                       \
+  \   id         SERIAL PRIMARY KEY,                                \
+  \   user_id    INTEGER NOT NULL UNIQUE REFERENCES users(id),      \
+  \   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()                 \
+  \ )                                                               "
+
+createBannedTagsTableStmt :: Statement.Statement () ()
+createBannedTagsTableStmt = mkStmt createBannedTagsTableSQL
+
+createBannedTagsTableSQL :: ByteString.ByteString
+createBannedTagsTableSQL =
+  " CREATE TABLE IF NOT EXISTS banned_tags (                        \
+  \   id         SERIAL PRIMARY KEY,                                \
+  \   tag        TEXT NOT NULL UNIQUE,                               \
+  \   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()                 \
+  \ )                                                               "

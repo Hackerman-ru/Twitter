@@ -10,7 +10,7 @@ import Data.Password.Bcrypt
 import qualified Data.Text as Text
 import Data.Text.Encoding (encodeUtf8)
 import qualified Db.Schema as Schema
-import Db.User (DbError (UserAlreadyExists, UserNotFound), createUser, dbErrorToText, findUserByUsername)
+import Db.User (DbError (UserAlreadyExists, UserNotFound), createUser, dbErrorToText, findUserById, findUserByUsername)
 import Servant
 import Types (AppEnv (envConfig), envConnection)
 
@@ -71,12 +71,16 @@ loginHandler env (LoginRequest uname password) = do
       case checkPassword (mkPassword password) (PasswordHash (Schema.passwordHash user)) of
         PasswordCheckFail -> throwError $ err401 {errBody = "Invalid password"}
         PasswordCheckSuccess -> do
-          token <- liftIO $ generateToken (envConfig env) (AuthT.AuthenticatedUser (Schema.getUserId $ Schema.userId user) (Schema.username user) (Schema.isAdmin user))
+          token <- liftIO $ generateToken (envConfig env) (AuthT.AuthenticatedUser (Schema.getUserId $ Schema.userId user) (Schema.username user))
           return $ AuthResponse token
 
 meHandler :: AppEnv -> AuthT.AuthenticatedUser -> Handler UsernameResponse
-meHandler _ authUser = do
-  return $ UsernameResponse (AuthT.username authUser)
+meHandler env authUser = do
+  result <- liftIO $ findUserById (envConnection env) (Schema.UserId $ AuthT.userId authUser)
+  case result of
+    Left UserNotFound -> throwError $ err404 {errBody = "User not found"}
+    Left err -> throwError $ err500 {errBody = fromStrict $ encodeUtf8 $ dbErrorToText err}
+    Right user -> return $ UsernameResponse (Schema.username user)
 
 logoutHandler :: AppEnv -> AuthT.AuthenticatedUser -> Handler MessageResponse
 logoutHandler _env _authUser = do

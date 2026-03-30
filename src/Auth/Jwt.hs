@@ -8,6 +8,7 @@ import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
 import qualified Data.Text as Text
 import Data.Text.Encoding (decodeUtf8, encodeUtf8)
+import Data.Time.Clock (addUTCTime, getCurrentTime)
 import Network.Wai (Request, requestHeaders)
 import Servant (err401, errBody, throwError)
 import Servant.Auth.Server (JWTSettings, defaultJWTSettings, makeJWT, verifyJWT)
@@ -16,8 +17,10 @@ import Types (AppEnv (..))
 
 generateToken :: AppConfig -> AuthenticatedUser -> IO Text.Text
 generateToken config user = do
+  now <- getCurrentTime
   let jwtSettings = makeJWTSettings config
-  result <- makeJWT user jwtSettings Nothing
+      expiry = addUTCTime (fromIntegral $ configJwtExpiry config) now
+  result <- makeJWT user jwtSettings (Just expiry)
   case result of
     Left err -> error $ "Failed to generate JWT: " ++ show err
     Right token -> return $ decodeUtf8 $ BSL.toStrict token

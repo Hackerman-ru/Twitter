@@ -12,8 +12,7 @@ import Servant.Server.Experimental.Auth (AuthServerData)
 
 data AuthenticatedUser = AuthenticatedUser
   { userId :: Int32,
-    username :: Text.Text,
-    isAdmin :: Bool
+    username :: Text.Text
   }
   deriving (Eq, Show, Generic, FromJSON, ToJSON, JWT.ToJWT, JWT.FromJWT)
 
