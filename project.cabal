@@ -1,6 +1,6 @@
 cabal-version: 2.2
 
--- This file has been generated from package.yaml by hpack version 0.38.1.
+-- This file has been generated from package.yaml by hpack version 0.39.1.
 --
 -- see: https://github.com/sol/hpack
 
@@ -22,9 +22,7 @@ source-repository head
 library
   exposed-modules:
       Api
-      Api.Admin
       Api.Auth
-      Api.Tweet
       Api.Types
       App
       Auth.Jwt
@@ -32,10 +30,8 @@ library
       Config
       Db.Init
       Db.Schema
-      Db.Tweet
       Db.User
       Swagger
-      Twitter
       Types
   other-modules:
       Paths_project
@@ -44,53 +40,44 @@ library
   hs-source-dirs:
       src
   default-extensions:
-      DerivingStrategies
-      DeriveGeneric
+      BlockArguments
+      DataKinds
       DeriveAnyClass
+      DeriveGeneric
+      DerivingStrategies
+      DerivingVia
+      DuplicateRecordFields
+      FlexibleInstances
       GeneralizedNewtypeDeriving
       OverloadedStrings
-      RecordWildCards
-      ScopedTypeVariables
-      TypeOperators
-      DataKinds
-      KindSignatures
-      TypeFamilies
-      FlexibleContexts
-      FlexibleInstances
-      MultiParamTypeClasses
-      RankNTypes
       StandaloneDeriving
-      DuplicateRecordFields
-      BlockArguments
+      ScopedTypeVariables
+      TypeApplications
+      TypeOperators
+      TypeSynonymInstances
+      TypeFamilies
+      RecordWildCards
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
       aeson
     , base
-    , bcrypt
     , bytestring
-    , containers
-    , cryptonite
-    , hashable
     , hasql
-    , hasql-transaction
-    , http-types
     , insert-ordered-containers
     , jose
     , lens
-    , memory
     , mtl
-    , postgresql-simple
+    , password
     , rel8
     , servant
+    , servant-auth
+    , servant-auth-server
     , servant-server
     , servant-swagger
     , servant-swagger-ui
     , swagger2
     , text
     , time
-    , transformers
-    , unordered-containers
-    , uuid
     , wai
     , wai-extra
     , warp
@@ -105,54 +92,45 @@ executable project-exe
   hs-source-dirs:
       app
   default-extensions:
-      DerivingStrategies
-      DeriveGeneric
+      BlockArguments
+      DataKinds
       DeriveAnyClass
+      DeriveGeneric
+      DerivingStrategies
+      DerivingVia
+      DuplicateRecordFields
+      FlexibleInstances
       GeneralizedNewtypeDeriving
       OverloadedStrings
-      RecordWildCards
-      ScopedTypeVariables
-      TypeOperators
-      DataKinds
-      KindSignatures
-      TypeFamilies
-      FlexibleContexts
-      FlexibleInstances
-      MultiParamTypeClasses
-      RankNTypes
       StandaloneDeriving
-      DuplicateRecordFields
-      BlockArguments
+      ScopedTypeVariables
+      TypeApplications
+      TypeOperators
+      TypeSynonymInstances
+      TypeFamilies
+      RecordWildCards
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       aeson
     , base
-    , bcrypt
     , bytestring
-    , containers
-    , cryptonite
-    , hashable
     , hasql
-    , hasql-transaction
-    , http-types
     , insert-ordered-containers
     , jose
     , lens
-    , memory
     , mtl
-    , postgresql-simple
+    , password
     , project
     , rel8
     , servant
+    , servant-auth
+    , servant-auth-server
     , servant-server
     , servant-swagger
     , servant-swagger-ui
     , swagger2
     , text
     , time
-    , transformers
-    , unordered-containers
-    , uuid
     , wai
     , wai-extra
     , warp

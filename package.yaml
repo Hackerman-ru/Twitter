@@ -9,55 +9,46 @@ copyright:           "2026 Sanan Kornyakov"
 description:         Twitter-like social network backend in Haskell
 
 default-extensions:
-  - DerivingStrategies
-  - DeriveGeneric
+  - BlockArguments
+  - DataKinds
   - DeriveAnyClass
+  - DeriveGeneric
+  - DerivingStrategies
+  - DerivingVia
+  - DuplicateRecordFields
+  - FlexibleInstances
   - GeneralizedNewtypeDeriving
   - OverloadedStrings
-  - RecordWildCards
-  - ScopedTypeVariables
-  - TypeOperators
-  - DataKinds
-  - KindSignatures
-  - TypeFamilies
-  - FlexibleContexts
-  - FlexibleInstances
-  - MultiParamTypeClasses
-  - RankNTypes
   - StandaloneDeriving
-  - DuplicateRecordFields
-  - BlockArguments
+  - ScopedTypeVariables
+  - TypeApplications
+  - TypeOperators
+  - TypeSynonymInstances
+  - TypeFamilies
+  - RecordWildCards
 
 dependencies:
   - base
-  - servant-server
+  - time
+  - password
+  - rel8
+  - aeson
+  - hasql
+  - text
+  - bytestring
   - servant
-  - servant-swagger
-  - servant-swagger-ui
-  - swagger2
+  - servant-server
+  - servant-auth
+  - servant-auth-server
   - warp
   - wai
   - wai-extra
-  - aeson
-  - postgresql-simple
-  - rel8
-  - hasql
-  - hasql-transaction
-  - bcrypt
-  - jose
-  - text
-  - bytestring
-  - time
+  - servant-swagger
+  - servant-swagger-ui
+  - swagger2
   - mtl
-  - http-types
-  - containers
-  - unordered-containers
-  - hashable
+  - jose
   - lens
-  - cryptonite
-  - memory
-  - uuid
-  - transformers
   - insert-ordered-containers
 
 ghc-options:

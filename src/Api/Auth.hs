@@ -1,110 +1,83 @@
-module Api.Auth
-  ( AuthAPI
-  , authHandlers
-  ) where
+module Api.Auth where
 
-import Servant
 import Api.Types
-  ( RegisterRequest(..)
-  , LoginRequest(..)
-  , AuthResponse(..)
-  , MessageResponse(..)
-  )
-import Auth.Types (AppEnv(..), AuthenticatedUser(..), AuthProtected)
+import Auth.Jwt (generateToken)
+import qualified Auth.Types as AuthT
+import Control.Monad (unless)
+import Control.Monad.IO.Class (liftIO)
+import Data.ByteString.Lazy (fromStrict)
+import Data.Password.Bcrypt
+import qualified Data.Text as Text
+import Data.Text.Encoding (encodeUtf8)
+import qualified Db.Schema as Schema
+import Db.User (DbError (UserAlreadyExists, UserNotFound), createUser, dbErrorToText, findUserByUsername)
+import Servant
+import Types (AppEnv (envConfig), envConnection)
 
--- ============================================================
--- Servant API Type (готово — не нужно менять)
--- ============================================================
-
--- | Auth API definition:
---   POST /api/register  — register a new user (public)
---   POST /api/login     — login and get JWT token (public)
---   POST /api/logout    — invalidate current JWT token (requires auth via AuthProtect)
---
--- Обрати внимание: register и login — публичные (без AuthProtected),
--- а logout — защищённый (AuthProtected передаёт AuthenticatedUser в хендлер).
 type AuthAPI =
-       "api" :> "register" :> ReqBody '[JSON] RegisterRequest
-                           :> Post '[JSON] MessageResponse
-  :<|> "api" :> "login"    :> ReqBody '[JSON] LoginRequest
-                           :> Post '[JSON] AuthResponse
-  :<|> "api" :> "logout"   :> AuthProtected
-                           :> Post '[JSON] MessageResponse
+  "api"
+    :> "register"
+    :> ReqBody '[JSON] RegisterRequest
+    :> Post '[JSON] MessageResponse
+    :<|> "api"
+      :> "login"
+      :> ReqBody '[JSON] LoginRequest
+      :> Post '[JSON] AuthResponse
+    :<|> "api"
+      :> "me"
+      :> AuthT.AuthProtected
+      :> Get '[JSON] UsernameResponse
+    :<|> "api"
+      :> "logout"
+      :> AuthT.AuthProtected
+      :> Post '[JSON] MessageResponse
 
--- ============================================================
--- 🎓 ЗАДАНИЕ: Реализуй хендлеры аутентификации
--- ============================================================
-
--- | Объединённый хендлер для AuthAPI.
--- Servant ожидает, что порядок хендлеров совпадает с порядком в типе API.
 authHandlers :: AppEnv -> Server AuthAPI
 authHandlers env =
-       registerHandler env
-  :<|> loginHandler env
-  :<|> logoutHandler env
+  registerHandler env
+    :<|> loginHandler env
+    :<|> meHandler env
+    :<|> logoutHandler env
 
--- | POST /api/register
---
--- Шаги:
---   1. Проверить, что username не пустой и password достаточно длинный (>= 6 символов)
---   2. Проверить, что пользователь с таким username ещё не существует
---      (используй Db.User.findUserByUsername)
---   3. Захешировать пароль с помощью bcrypt:
---        import Crypto.BCrypt (hashPasswordUsingPolicy, slowerBcryptHashingPolicy)
---        mHash <- hashPasswordUsingPolicy slowerBcryptHashingPolicy (TE.encodeUtf8 password)
---   4. Создать пользователя в БД (Db.User.createUser)
---   5. Вернуть MessageResponse с сообщением об успехе
---
--- Ошибки:
---   - 400 Bad Request: пустой username или короткий пароль
---   - 409 Conflict: пользователь уже существует
---
--- Подсказка для возврата ошибок в Servant:
---   throwError $ err400 { errBody = "Username is required" }
 registerHandler :: AppEnv -> RegisterRequest -> Handler MessageResponse
-registerHandler _env _req = do
-  -- TODO: Реализуй регистрацию
-  error "registerHandler: not implemented yet"
+registerHandler env (RegisterRequest username password bio) = do
+  unless (username /= "") $
+    throwError $
+      err400 {errBody = "Username is empty"}
 
--- | POST /api/login
---
--- Шаги:
---   1. Найти пользователя по username (Db.User.findUserByUsername)
---   2. Если не найден — вернуть 401
---   3. Проверить, что пользователь не забанен (userIsBanned)
---      Если забанен — вернуть 403 с сообщением "User is banned"
---   4. Проверить пароль через bcrypt:
---        import Crypto.BCrypt (validatePassword)
---        let valid = validatePassword (TE.encodeUtf8 storedHash) (TE.encodeUtf8 password)
---   5. Если пароль неверный — вернуть 401
---   6. Сгенерировать JWT-токен (Auth.Jwt.generateToken)
---   7. Вернуть AuthResponse с токеном
---
--- Ошибки:
---   - 401 Unauthorized: неверный username или пароль
---   - 403 Forbidden: пользователь забанен
+  unless (Text.length password >= 6) $
+    throwError $
+      err400 {errBody = "Password is too short"}
+
+  hash <- hashPassword (mkPassword password)
+  result <- liftIO $ createUser (envConnection env) username (unPasswordHash hash) bio
+  either handleDbError (const $ return $ MessageResponse "success") result
+  where
+    handleDbError :: DbError -> Handler MessageResponse
+    handleDbError (UserAlreadyExists _) =
+      throwError $ err409 {errBody = "Username already taken"}
+    handleDbError err =
+      throwError $ err500 {errBody = fromStrict $ encodeUtf8 $ dbErrorToText err}
+
 loginHandler :: AppEnv -> LoginRequest -> Handler AuthResponse
-loginHandler _env _req = do
-  -- TODO: Реализуй логин
-  error "loginHandler: not implemented yet"
+loginHandler env (LoginRequest uname password) = do
+  result <- liftIO $ findUserByUsername (envConnection env) uname
+  case result of
+    Left (UserNotFound) ->
+      throwError $ err404 {errBody = "User not found"}
+    Left err ->
+      throwError $ err500 {errBody = fromStrict $ encodeUtf8 $ dbErrorToText err}
+    Right user -> do
+      case checkPassword (mkPassword password) (PasswordHash (Schema.passwordHash user)) of
+        PasswordCheckFail -> throwError $ err401 {errBody = "Invalid password"}
+        PasswordCheckSuccess -> do
+          token <- liftIO $ generateToken (envConfig env) (AuthT.AuthenticatedUser (Schema.getUserId $ Schema.userId user) (Schema.username user) (Schema.isAdmin user))
+          return $ AuthResponse token
 
--- | POST /api/logout
---
--- Благодаря AuthProtected, Servant уже проверил JWT-токен за тебя!
--- Хендлер получает AuthenticatedUser как аргумент — это значит, что
--- пользователь точно авторизован.
---
--- Шаги:
---   1. AuthenticatedUser уже доступен (Servant проверил токен)
---   2. Нужно добавить токен в blacklist (Auth.Jwt.blacklistToken)
---      Но для этого нужен сам токен... Есть два варианта:
---      a) Добавить поле authToken в AuthenticatedUser (чтобы middleware его сохранял)
---      b) Или просто вернуть успех (клиент удалит токен сам)
---   3. Вернуть MessageResponse "Logged out successfully"
---
--- Для простоты можно начать с варианта (b) — просто вернуть успех.
--- Потом можно усложнить, добавив blacklist.
-logoutHandler :: AppEnv -> AuthenticatedUser -> Handler MessageResponse
-logoutHandler _env _user = do
-  -- TODO: Реализуй logout
-  error "logoutHandler: not implemented yet"
+meHandler :: AppEnv -> AuthT.AuthenticatedUser -> Handler UsernameResponse
+meHandler _ authUser = do
+  return $ UsernameResponse (AuthT.username authUser)
+
+logoutHandler :: AppEnv -> AuthT.AuthenticatedUser -> Handler MessageResponse
+logoutHandler _env _authUser = do
+  return $ MessageResponse "Logged out successfully"

@@ -1,25 +1,14 @@
-module Api
-  ( API
-  , apiProxy
-  , server
-  ) where
+module Api where
 
-import Servant
 import Api.Auth (AuthAPI, authHandlers)
-import Api.Tweet (TweetAPI, tweetHandlers)
-import Api.Admin (AdminAPI, adminHandlers)
-import Auth.Types (AppEnv)
+import Servant (Proxy (Proxy), Server)
+import Types (AppEnv)
 
--- | Combined API type: Auth + Tweet + Admin
-type API = AuthAPI :<|> TweetAPI :<|> AdminAPI
+type API = AuthAPI
 
--- | Proxy for the API type (needed by Servant to generate the server).
 apiProxy :: Proxy API
 apiProxy = Proxy
 
--- | Combined server: all handlers wired together.
 server :: AppEnv -> Server API
 server env =
-       authHandlers env
-  :<|> tweetHandlers env
-  :<|> adminHandlers env
+  authHandlers env
